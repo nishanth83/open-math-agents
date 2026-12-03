@@ -1,0 +1,29 @@
+name: watch-a005777
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: watch-a005777
+  cancel-in-progress: false
+jobs:
+  watch:
+    if: github.repository == 'nishanth83/open-math-agents'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check and file
+        env:
+          GH_TOKEN: ${{ secrets.WATCH_TOKEN }}
+          WATCH_PR: ${{ secrets.A5777_PR }}
+          WATCH_ID: ${{ secrets.A5777_ID }}
+          WATCH_CORE: ${{ secrets.A5777_CORE }}
+          WATCH_KIND: proof
+          PROOF_GZ_B64: ${{ secrets.A5777_PROOF_GZ_B64 }}
+          BODY_B64: ${{ secrets.A5777_BODY_B64 }}
+        run: |
+          printf '%s' "$PROOF_GZ_B64" | base64 -d | gunzip > "$RUNNER_TEMP/proof.lean"
+          printf '%s' "$BODY_B64" | base64 -d > "$RUNNER_TEMP/body.md"
+          export WATCH_PROOF="$RUNNER_TEMP/proof.lean" WATCH_BODY="$RUNNER_TEMP/body.md"
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/watch.sh" -o "$RUNNER_TEMP/watch.sh"
+          bash "$RUNNER_TEMP/watch.sh"
