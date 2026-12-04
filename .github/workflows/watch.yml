@@ -26,8 +26,8 @@ jobs:
           printf '%s' "$BODY_B64" | base64 -d > "$RUNNER_TEMP/body.md"
           export WATCH_PROOF="$RUNNER_TEMP/proof.lean" WATCH_BODY="$RUNNER_TEMP/body.md"
           bash .github/watch.sh | tee "$RUNNER_TEMP/out.txt"
-          # GitHub's scheduler is unreliable on this fork: start the next check ourselves while the statement is open.
-          if grep -q 'still open' "$RUNNER_TEMP/out.txt"; then
+          # GitHub's scheduler is unreliable on this fork: start the next check ourselves until the proof is filed (transient errors just retry).
+          if ! grep -qE 'already filed|/pull/|::error::' "$RUNNER_TEMP/out.txt"; then
             sleep 240
             for i in 1 2 3 4 5 6; do gh workflow run watch.yml -R "$GITHUB_REPOSITORY" --ref watchers && break; sleep 30; done
           fi
