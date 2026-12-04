@@ -3,9 +3,6 @@ on:
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
-concurrency:
-  group: watch-a005777
-  cancel-in-progress: false
 jobs:
   watch:
     if: github.repository == 'nishanth83/open-math-agents'
@@ -30,5 +27,11 @@ jobs:
           # GitHub's scheduler is unreliable on this fork: start the next check ourselves until the proof is filed (transient errors just retry).
           if ! grep -qE 'already filed|/pull/|::error::' "$RUNNER_TEMP/out.txt"; then
             sleep 240
-            for i in 1 2 3 4 5 6; do gh workflow run watch-a005777.yml -R "$GITHUB_REPOSITORY" --ref watchers && break; sleep 30; done
+            # Restart both watchers, so a chain GitHub drops is revived by the other one.
+            for w in watch.yml watch-a005777.yml; do
+              since=$(date -u -d '-10 min' +%FT%TZ)
+              active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w/runs?per_page=20" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(.status != \"completed\") | select(.created_at >= \"$since\")] | length" || echo 0)
+              [ "$active" = 0 ] || continue
+              for i in 1 2 3 4 5 6; do gh workflow run $w -R "$GITHUB_REPOSITORY" --ref watchers && break; sleep 30; done
+            done
           fi
