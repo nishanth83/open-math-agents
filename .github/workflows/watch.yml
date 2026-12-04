@@ -7,7 +7,7 @@ jobs:
   watch:
     if: github.repository == 'nishanth83/open-math-agents'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - name: Check and file
@@ -31,6 +31,6 @@ jobs:
               since=$(date -u -d '-10 min' +%FT%TZ)
               active=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$w/runs?per_page=20" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID) | select(.status != \"completed\") | select(.created_at >= \"$since\")] | length" || echo 0)
               [ "$active" = 0 ] || continue
-              for i in 1 2 3 4 5 6; do gh workflow run $w -R "$GITHUB_REPOSITORY" --ref watchers && break; sleep 30; done
+              for i in $(seq 1 20); do gh workflow run $w -R "$GITHUB_REPOSITORY" --ref watchers && break; sleep 60; done
             done
           fi
